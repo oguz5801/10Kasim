@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>10 Kasım</title>
+  <meta name="description" content="10 Kasım anma sayfası">
+  <style>
+    :root{
+      --bg:#0b0b0c;
+      --fg:#fff;
+      --muted:#bdbdbd;
+      --accent:#e6e6e6;
+      --dim:#000000cc;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      overflow:hidden;
+    }
+    .wrap{
+      position:relative;
+      padding:24px;
+      width:min(980px, 92vw);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:18px;
+      animation: fade .6s ease both;
+    }
+    .halo{
+      position:absolute;
+      width:min(90vmin, 800px);
+      height:min(90vmin, 800px);
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-58%);
+      pointer-events:none;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 60%);
+      filter: blur(2px);
+    }
+    .clock{
+      font-variant-numeric: tabular-nums;
+      letter-spacing:.02em;
+      font-size: clamp(56px, 12vw, 160px);
+      line-height:1;
+      user-select:none;
+      animation: fade .6s ease both .05s;
+      z-index:1;
+    }
+    .vbar{
+      width:2px;
+      height: clamp(28px, 5.5vw, 36px);
+      background: linear-gradient(180deg, transparent, #666 20%, #666 80%, transparent);
+      opacity:.55;
+      border-radius:2px;
+      animation: fade .6s ease both .08s;
+    }
+    .message{
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: clamp(18px, 3.8vw, 30px);
+      margin-top:6px;
+      color:var(--accent);
+      max-width: 46ch;
+      text-wrap: balance;
+      line-height: 1.35;
+      animation: fade .6s ease both .1s;
+      z-index:1;
+    }
+    .sub{
+      color:var(--muted);
+      font-size: clamp(12px, 2.4vw, 16px);
+      margin-top:8px;
+      letter-spacing:.01em;
+      animation: fade .6s ease both .15s;
+      z-index:1;
+    }
+    @keyframes fade { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+    .overlay{
+      position:fixed;
+      inset:0;
+      background:transparent;
+      pointer-events:none;
+      transition: background 1200ms ease;
+    }
+    .overlay.dimmed{ background: var(--dim); }
+    .divider{
+      width:min(520px, 78vw);
+      height:1px;
+      background:linear-gradient(90deg, transparent, #444 35%, #444 65%, transparent);
+      margin-top:8px;
+      opacity:.5;
+      animation: fade .6s ease both .12s;
+    }
+    @media (max-width: 420px){
+      .message{ max-width: 32ch; }
+    }
+    @media (prefers-reduced-motion: reduce){
+      .wrap, .clock, .message, .sub, .divider, .vbar{ animation:none !important }
+      .overlay{ transition: none !important }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="ovl" aria-hidden="true"></div>
+
+  <main class="wrap" role="main" aria-label="10 Kasım anma içeriği">
+    <div class="halo" aria-hidden="true"></div>
+    <div id="clock" class="clock" aria-live="polite" aria-atomic="true">09:04:50</div>
+    <div class="vbar" aria-hidden="true"></div>
+    <div class="message" id="msg">
+      Yokluğuna değil, bıraktığın ışığa bakıyoruz. Her adımda senin izinde, aynı inançla...
+    </div>
+    <div class="divider" aria-hidden="true"></div>
+    <div class="sub">Müşteri İletişim Merkezi Raporlama &amp; Planlama</div>
+  </main>
+
+  <script>
+    (function(){
+      function protectLastWord(el){
+        const text = el.textContent.trim();
+        const idx = text.lastIndexOf(' ');
+        if (idx > -1){
+          el.innerHTML = text.slice(0, idx) + '&nbsp;' + text.slice(idx+1);
+        }
+      }
+      const params = new URLSearchParams(location.search);
+      const realtime = params.get("realtime") === "1";
+      const clockEl = document.getElementById('clock');
+      const msgEl = document.getElementById('msg');
+      const ovl = document.getElementById('ovl');
+      protectLastWord(msgEl);
+      function fmt(n){ return String(n).padStart(2,'0'); }
+      function render(h,m,s){ clockEl.textContent = fmt(h)+":"+fmt(m)+":"+fmt(s); }
+      function finalize(){ setTimeout(()=>{ ovl.classList.add('dimmed'); }, 1000); }
+      function runSimulated(){
+        let h=9,m=4,s=50;render(h,m,s);
+        const id=setInterval(()=>{
+          if(h===9&&m===5&&s===0){clearInterval(id);finalize();return;}
+          s++;if(s===60){s=0;m++;}
+          render(h,m,s);
+          if(h===9&&m===5&&s===0){clearInterval(id);finalize();}
+        },1000);
+      }
+      function runRealtime(){
+        function now(){return new Date();}
+        const tick=setInterval(()=>{
+          const t=now();const h=t.getHours(),m=t.getMinutes(),s=t.getSeconds();
+          if(h>9||(h===9&&(m>5||(m===5&&s>=0)))){render(9,5,0);clearInterval(tick);finalize();return;}
+          if(h===9&&m===4&&s>=50){
+            clearInterval(tick);let cs=s;render(9,4,cs);
+            const id=setInterval(()=>{
+              if(cs===60){render(9,5,0);clearInterval(id);finalize();}
+              else{render(9,4,cs);cs++;}
+            },1000);
+          }else{render(9,4,50);}
+        },250);
+      }
+      if(realtime)runRealtime();else runSimulated();
+    })();
+  </script>
+</body>
+</html>
